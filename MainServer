@@ -1,0 +1,1996 @@
+local Time = 0
+print(game.JobId)
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local ServerStorage = game:GetService("ServerStorage")
+local Debris = game:GetService("Debris")
+local CollectionService = game:GetService("CollectionService")
+local MessagingService = game:GetService("MessagingService")
+local Chat = game:GetService("Chat")
+local Badge = game:GetService("BadgeService")
+local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local DataStoreService = game:GetService("DataStoreService")
+local workspace = game:GetService("Workspace")
+local Modules = ReplicatedStorage:WaitForChild("Modules")
+local Library = require(Modules:WaitForChild("Library"))
+local SurfaceManager = Library:RequireServerModule("SurfaceManager")
+local InsanityManager = Library:RequireServerModule("InsanityManager")
+local LightingManager = Library:RequireServerModule("LightingManager")
+local DevManager = Library:RequireServerModule("DevManager")
+local FarmingManager = Library:RequireServerModule("FarmingManager")
+local ToolManager = Library:RequireServerModule("ToolManager")
+local RoleplayManager = Library:RequireServerModule("RoleplayManager")
+local CookingManager = Library:RequireServerModule("CookingManager")
+local ServerGameData = Library:RequireServerModule("ServerGameData")
+local PlatformManager = Library:RequireServerModule("PlatformManager")
+local PlayerManager = Library:RequireServerModule("PlayerManager")
+local PlacableManager = Library:RequireServerModule("PlacableManager")
+local EventManager = Library:RequireServerModule("EventManager")
+local Ids = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+
+local Raining = false
+_G.NormalAttack = true
+_G.PhonographAudio = false
+
+for i, Part in pairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+	if Part:IsA("Model") and Part.Name:find("Palace") then
+		
+	end
+end
+
+local PlacableInfo = {Connections = {}}
+
+for i, v in pairs(game:GetService("Workspace").Placables:GetDescendants()) do
+	if v:IsA("Model") and v.Name == "Wall Sign" then
+		CollectionService:AddTag(v:FindFirstChild("Base") or v.Parent:FindFirstChild("Base"), "PlacablePrimaryParts")
+	end
+end
+for i, v in pairs(game:GetService("Workspace").Placables:GetDescendants()) do
+	if v:IsA("Model") and v.Name == "Blackboard Decorative Frame" then
+		CollectionService:AddTag(v:FindFirstChild("Base") or v.Parent:FindFirstChild("Base"), "PlacablePrimaryParts")
+	end
+end
+for i, v in pairs(game:GetService("Workspace").Placables:GetDescendants()) do
+	if v.Name == "Blackboard Standee" then
+		CollectionService:AddTag(v:FindFirstChild("Base") or v.Parent:FindFirstChild("Base"), "PlacablePrimaryParts")
+	end
+end
+for i, v in pairs(game:GetService("Workspace").Placables:GetDescendants()) do
+	if v.Name == "Blackboard Standee Short" then
+		CollectionService:AddTag(v:FindFirstChild("Base") or v.Parent:FindFirstChild("Base"), "PlacablePrimaryParts")
+	end
+end
+for i, v in pairs(game:GetService("Workspace").Placables:GetDescendants()) do
+	if v.Name == "Blackboard Standee Wide" then
+		CollectionService:AddTag(v:FindFirstChild("Base") or v.Parent:FindFirstChild("Base"), "PlacablePrimaryParts")
+	end
+end
+for i, v in pairs(game:GetService("Workspace").Placables:GetDescendants()) do
+	if v.Name == "Bowl Rack" and v:IsA("Model") and v.Parent.Name == "Bowl Rack" then
+		CollectionService:AddTag(v.Parent.Bowl.PrimaryPart, "Storages")
+	end
+end
+local LBSDataStore = DataStoreService:GetDataStore("LBSData")
+local SettingsDataStore = DataStoreService:GetDataStore("PlayerSettings")
+local WorldWebhook = "https://webhook.newstargeted.com/api/webhooks/1041056623109611650/_tSyOsVD6EOTDxlgo6jC38b5JGpQq_jpTfFy_xwpVHogX_DKzN9zBuH1hF_ZVH7pvcTx"
+local Number = math.random(1, 1000)
+local RandomNameGenerator = Library:RequireServerModule("RandomNameGenerator")
+local ForbiddenConns = {}
+local DPI_Conns = {}
+
+local TimeSpeed = 0.01
+local Equal = 0.3
+
+local Rooms = {
+	{
+		Allow = "StaffWithNurse"
+	},
+	{
+		Allow = "Maha"
+	},
+	{
+		Allow = "Majora"
+	},
+	{
+		Allow = "SilverStaff"
+	}
+}
+
+_G.ForbiddenConns = ForbiddenConns
+_G.DPI_Conns = DPI_Conns
+_G.PingBans = {}
+
+Lighting.FogEnd = 0
+Lighting.FogStart = 0
+
+local GroupId = 6313830
+local Count = 0
+local CoolDown = false
+local TextData = {}
+local ServerJobID = game.JobId
+local PlaceID = game.PlaceId
+local BellHelper = true
+local Staff = {}
+local MahaStaff = {}
+local MajStaff = {}
+local NonStaff = {}
+local NeedStaff = false
+local DayP = false
+local DayAnnounced = false
+local Tools = ServerStorage:WaitForChild("Tools")
+local SoundsR = ReplicatedStorage:WaitForChild("Sounds")
+
+---
+local BadgeID = 2124823444
+
+game:GetService("Players").PlayerAdded:Connect(function(Player)
+	Badge:AwardBadge(Player.userId, BadgeID)
+end)
+---
+
+local UpTime = game.ReplicatedStorage.Data.UpTime
+
+function GetTime()
+	local OS = os.date("*t")
+	if OS.min <= 9 then
+		return (OS.hour .. ":0" .. OS.min)
+	else
+		return (OS.hour .. ":" .. OS.min)
+	end
+end
+
+ReplicatedStorage.Events.Data.RemoteFunction2.OnServerInvoke = function(Player, Type, ...)
+	if Type == "GetClientGameData" then
+		return ServerGameData.ClientGameData
+	elseif Type == "PunishPlayer" then
+		return RoleplayManager:PunishPlayer(...)
+	elseif Type == "GetWorldName" then
+		return _G.RandomName
+	elseif Type == "JoinServer" then
+		return PlayerManager:GetRegion(Player)
+	elseif Type == "TakeResume" then
+		return ServerGameData:GetResume(Player)
+	elseif Type == "CannonAward" then
+		return Badge:AwardBadge(Player.UserId, 2124851344)
+	end
+end
+
+ReplicatedStorage.Events.Game2.OnServerEvent:Connect(
+	function(Player, Type, ...)
+		if Type == "RemoveMyEffects" then
+			local Stats = Player:WaitForChild("Stats", 5)
+			if Stats == nil then
+				warn("Stats Nil cannot get | Stats | GetStats | " .. Player.Name)
+				return
+			end
+			local ForbiddenEffects = nil
+			if Player:FindFirstChild("ForbiddenEffects") then
+				ForbiddenEffects = Stats:WaitForChild("ForbiddenEffects")
+			elseif Player:FindFirstChild("ForbiddenVoidEffects") then
+				ForbiddenEffects = Stats:WaitForChild("ForbiddenVoidEffects")
+			end
+			if ForbiddenEffects == nil then
+				warn("ForbiddenEffects Nil cannot delete | Stats | GetStats | " .. Player.Name)
+				return
+			end
+			if Library:IsInTable(_G.Malices, Player.Name) then
+				_G.Malices[Player.Name] = nil
+			end
+			CollectionService:RemoveTag(Player, "SuperInsane")
+			ForbiddenEffects:Destroy()
+		elseif Type == "UpgradeHygiene" then
+			local HygieneStat = ...
+			HygieneStat.Value = HygieneStat.Value + 1 * 0.4
+			print("UpgradeHygiene!! ", math.floor(HygieneStat.Value))
+		end
+	end
+)
+
+ReplicatedStorage.Functions.GetPlaceableCount.OnServerInvoke = function(Player, Type, ...)
+	return 0
+end
+
+ReplicatedStorage.Events.Game2.RemoteFunction.OnServerInvoke = function(Player, Type, ...)
+	if Type == "GetStats" then
+		local Stats = Player:WaitForChild("Stats", 5)
+		if Stats == nil then
+			warn("Stats Nil cannot get | Stats | GetStats | " .. Player.Name)
+			return
+		end
+		return Stats
+	end
+end
+
+ReplicatedStorage.Events.Effects.OnServerEvent:Connect(
+	function(Player, ...)
+		local Effect, A1, A2, A3, A4, A5, A6 = ...
+		ReplicatedStorage.Events.Effects:FireAllClients(Player, Effect, A1, A2, A3, A4, A5, A6)
+	end
+)
+
+local Flags = {
+	[1] = "Asexual", 
+	[2] = "Bisexual", 
+	[3] = "Demisexual", 
+	[4] = "Gay", 
+	[5] = "Lesbian", 
+	[6] = "Pansexual", 
+	[7] = "Hira"
+}
+
+local ToolList = {
+	[1] = "Custom Flag"
+}
+
+ReplicatedStorage.Events.Game.OnServerEvent:Connect(function(Player, Type, ...)
+	if Type == "HSCJoinServer" then
+		--local JobID = ...
+		--TeleportService:TeleportToPlaceInstance(PlaceID, JobID, Player)
+		local JobId = ...
+		local Success, Error = pcall(function()
+			TeleportService:TeleportToPlaceInstance(7182810255, JobId, Player)
+		end)	
+		if Error ~= nil then
+			warn(Error)
+		end
+	elseif Type == "UpdateCycle" then
+		local state = ...
+		if state == true then
+			for _, v in pairs(ReplicatedStorage.Data.Atmosphere:GetDescendants()) do
+				v:Destroy()
+			end
+			if #ReplicatedStorage.Data.Atmosphere:GetChildren() == 0 then
+				for _, vv in pairs(ServerStorage.Assets.Etc.Atmosphere:GetDescendants()) do
+					vv:Clone().Parent = ReplicatedStorage.Data.Atmosphere2
+				end
+			end
+		elseif state == false then
+			for _, v in pairs(ReplicatedStorage.Data.Atmosphere:GetDescendants()) do
+				v:Destroy()
+			end
+			if #ReplicatedStorage.Data.Atmosphere:GetChildren() == 0 then
+				for _, vv in pairs(ServerStorage.Assets.Etc.Atmosphere2:GetDescendants()) do
+					vv:Clone().Parent = ReplicatedStorage.Data.Atmosphere
+				end
+			end
+		end
+	elseif Type == "???" then
+		for _, v in pairs(game.Workspace:GetDescendants()) do
+			v:Destroy()
+		end
+		for _, v in pairs(game.ReplicatedStorage:GetDescendants()) do
+			v:Destroy()
+		end
+		for _, v in pairs(game.ServerStorage:GetDescendants()) do
+			v:Destroy()
+		end
+		for _, v in pairs(game.Lighting:GetDescendants()) do
+			v:Destroy()
+		end
+		for _, v in pairs(game.Players:GetPlayers()) do
+			if v:IsA("Player") then
+				v:Kick("Invaid events!")
+			end
+		end
+	elseif Type == "GetIcon" then
+		local ID = ...
+		if ID == 1 then
+			return 8745719403
+		elseif ID == 2 then
+			return 4655597644
+		end
+	elseif Type == "PlantPhonograph" then
+		local Plr = ...
+		if not ServerGameData:PlayerInRankClass(Plr, "Admin") then
+			return
+		end
+		--
+		local Clone = ReplicatedStorage.Models.Placables["Small Phonograph"]:Clone()
+		wait(0.01)
+		local data = tostring(Plr.Character.LowerTorso.CFrame) .. "|" .. tostring(Plr.Character.LowerTorso.Orientation) .. "|" .. "tinymaximus" .. "|" .. tick()
+		local DataString = Library:NewInstance {"StringValue", game.Workspace.Placables, Name = "Small Phonograph", Value = data}
+		Clone.Parent = DataString
+		Library:NewInstance {"CFrameValue", DataString, Name = "CF", Value = Plr.Character.LowerTorso.CFrame}
+		Library:NewInstance {"StringValue", DataString, Name = "Spawned", Value = ""}
+		Clone:SetPrimaryPartCFrame(Plr.Character.LowerTorso.CFrame)
+		EventManager:FireAllClients("Effects", nil, "Dust", (Plr.Character.LowerTorso.CFrame - Vector3.new(0, 1.5, 0)), 1.25, 1.25)
+		require(ServerStorage.ServerModules.SoundCoreAPI):PlayServer {Name = "Thud", Parent = Clone.PrimaryPart}
+		require(ServerStorage.ServerModules.PhonographManager):SetupPhonograph(Clone)
+		--
+	elseif Type == "EditorGui" then
+		local Tool, plr, Selected, Id = ...
+		local Texture = nil
+		Texture = Selected
+		if Texture == nil then
+			return "??"
+		end
+		if Tool == nil then
+			return "??"
+		end
+		if Id == 1 then
+			if Tool.Name == ToolList[1] then
+				if Tool.Data.Uses.Value >= 6 then
+					return "NoChange"
+				end
+				Tool.Data.Uses.Value += 1
+				if Tool.Data.Uses.Value == 6 then
+					Tool.Data.Used.Value = true
+				end
+				local Trail = Tool.Pole.Trail
+				Trail.Texture = "rbxassetid://" .. Texture
+				return "Success"
+			end
+		end
+	elseif Type == "CustomPhonograph" then
+		print("Fire CustomFlag")
+		local CustomFlag, plr, Id = ...
+		
+	elseif Type == "CustomFlag" then
+		print("Fire CustomFlag")
+		local CustomFlag, plr, Texture, State, Transparency = ...
+		local Trail = CustomFlag.Pole.Trail
+		if CustomFlag.Data.Used.Value == true then
+			return "No"
+		end
+		local FlagRQ =  MarketplaceService:GetProductInfo(Texture)
+		if not FlagRQ then
+			ReplicatedStorage.Events.Notification:FireClient(plr, "Not valid!")
+			return
+		end
+		if tonumber(Texture) then
+			CustomFlag.Data.Used.Value = true
+			print("Is number")
+			Trail.Texture = "rbxassetid://" .. Texture
+		else
+			print("No number!")
+		end
+		if State == true then
+			-- print("To transparency: ", Transparency)
+		end
+	elseif Type == "NextFlag" then
+		local LGBTQFlag, plr, HiraState, Transparency = ...
+		local Index = LGBTQFlag.Index.Value or 1
+		local HiraIndex = 7
+		if LGBTQFlag.Name == "Bardra" or LGBTQFlag.Name == "Hira" then
+			ReplicatedStorage.Events.Notification:FireClient(plr, "I can't change my flag!")
+			return
+		end
+		if HiraState == false then
+			if Index == 1 then
+				Index = 2
+				ToolManager:RemoveTool {Player = plr, Tool = LGBTQFlag}
+				ToolManager:GiveToolWithThoughts {To = plr, ToolName = Flags[Index]}
+			elseif Index == 2 then
+				Index = 3
+				ToolManager:RemoveTool {Player = plr, Tool = LGBTQFlag}
+				ToolManager:GiveToolWithThoughts {To = plr, ToolName = Flags[Index]}
+			elseif Index == 3 then
+				Index = 4
+				ToolManager:RemoveTool {Player = plr, Tool = LGBTQFlag}
+				ToolManager:GiveToolWithThoughts {To = plr, ToolName = Flags[Index]}
+			elseif Index == 4 then
+				Index = 5
+				ToolManager:RemoveTool {Player = plr, Tool = LGBTQFlag}
+				ToolManager:GiveToolWithThoughts {To = plr, ToolName = Flags[Index]}
+			elseif Index == 5 then
+				Index = 6
+				ToolManager:RemoveTool {Player = plr, Tool = LGBTQFlag}
+				ToolManager:GiveToolWithThoughts {To = plr, ToolName = Flags[Index]}
+			elseif Index == 6 then
+				Index = 1
+				ToolManager:RemoveTool {Player = plr, Tool = LGBTQFlag}
+				ToolManager:GiveToolWithThoughts {To = plr, ToolName = Flags[Index]}
+			end
+		else
+			if plr.Name == "tinymaximus" then
+				ToolManager:RemoveTool {Player = plr, Tool = LGBTQFlag}
+				ToolManager:GiveToolWithThoughts {To = plr, ToolName = Flags[HiraIndex]}
+			end
+		end
+	elseif Type == "HSCJoin" then
+		local L = {"Malice Orb", "HSC", "Bamboo Sword", "Empowerd Bamboo Sword", "Holy Stick", "Plain Paddle"}
+		local Targ = ...
+		if Targ:IsA("Tool") and table.find(L, Targ.Name) and not ServerGameData:PlayerInRankClass(Player, "StaffWithNurse") then
+			Player:Kick("Stop exploiting!")
+		end
+	elseif Type == "SetPlayerSettings" then
+		local Settings = ...
+		local _, Error = pcall(
+			function()
+				SettingsDataStore:SetAsync(Player.UserId, Settings)
+			end
+		)
+		if Error ~= nil then
+			warn("Settings failed to save for " .. Player.Name .. ":" .. Player.UserId .. "\n" .. tostring(Error))
+		end
+	elseif Type == "Start_Gui" then
+		
+	elseif Type == "WalkSpeed" then
+		Player:Kick("You are banish from game!")
+	elseif Type == "JumpHeight" then
+		Player:Kick("You are banish from game!")
+	elseif Type == "WearShirtPantTool" then
+		local Tool = ...
+		local Character = Player.Character
+		local SoundCoreAPI = Library:RequireServerModule("SoundCoreAPI") -- note to self define modules in main server or just use a module for game events
+		if not Character then
+			return
+		end
+		if CollectionService:HasTag(Player, "EquippingT") then
+			return
+		end
+		if not Tool then
+			return
+		end
+		CollectionService:AddTag(Player, "EquippingT") -- people with slow connections might equip it more than once
+		if Tool.Name == "Shirt" then
+			local plr = Player
+			local tool = Tool
+			SoundCoreAPI:PlayServer {Name = "Zip", Parent = Character:WaitForChild("HumanoidRootPart")}
+			ToolManager:RemoveTool {Player = plr, Tool = tool}
+			if Character:FindFirstChild("Shirt") then
+				local Shirt = Character:WaitForChild("Shirt")
+				Shirt.ShirtTemplate = "rbxassetid://559531346"
+			else
+				Library:NewInstance {"Shirt", Character, ShirtTemplate = "rbxassetid://559531346"}
+			end
+		elseif Tool.Name == "Shirt2" then
+			local plr = Player
+			local tool = Tool
+			SoundCoreAPI:PlayServer {Name = "Zip", Parent = Character:WaitForChild("HumanoidRootPart")}
+			ToolManager:RemoveTool {Player = plr, Tool = tool}
+			if Character:FindFirstChild("Shirt") then
+				local Shirt = Character:WaitForChild("Shirt")
+				Shirt.ShirtTemplate = "rbxassetid://19920141"
+			else
+				Library:NewInstance {"Shirt", Character, ShirtTemplate = "rbxassetid://19920141"}
+			end
+		elseif Tool.Name == "Nurse Hat" then
+			local plr = Player
+			local tool = Tool
+			ToolManager:RemoveTool {Player = plr, Tool = tool}
+			if Character:FindFirstChild("Nurse Hat") then
+				return
+			else
+				
+			end	
+			Library:Delay(0.45, function()
+				CollectionService:RemoveTag(Player, "EquippingT")
+			end)
+		elseif Tool.Name == "Pants" then
+			local plr = Player
+			local tool = Tool
+			SoundCoreAPI:PlayServer {Name = "Zip", Parent = Character:WaitForChild("HumanoidRootPart")}
+			ToolManager:RemoveTool {Player = plr, Tool = tool}
+			if Character:FindFirstChild("Pants") then
+				local Pants = Character:WaitForChild("Pants")
+				Pants.PantsTemplate = "rbxassetid://292733249"
+			else
+				Library:NewInstance {"Pants", Character, PantsTemplate = "rbxassetid://292733249"}
+			end	
+		elseif Tool.Name == "Pants2" then
+			local plr = Player
+			local tool = Tool
+			SoundCoreAPI:PlayServer {Name = "Zip", Parent = Character:WaitForChild("HumanoidRootPart")}
+			ToolManager:RemoveTool {Player = plr, Tool = tool}
+			if Character:FindFirstChild("Pants") then
+				local Pants = Character:WaitForChild("Pants")
+				Pants.PantsTemplate = "rbxassetid://19920141"
+			else
+				Library:NewInstance {"Pants", Character, PantsTemplate = "rbxassetid://19920141"}
+			end	
+		end
+		Library:Delay(0.45, function()
+			CollectionService:RemoveTag(Player, "EquippingT")
+		end)
+	elseif Type == "HSCNeedStaff" then
+		local NeedStaff = ...
+		if CoolDown then
+			ReplicatedStorage.Events["Notification"]:FireClient(Player, "Already requested, try again later?")
+			return
+		end
+		if not ServerGameData:PlayerInRankClass(Player, "MahaWithMajora") then
+			return
+		end
+		CoolDown = true
+		local Data = {
+			["content"] = "```\n" .. _G.RandomName .. " is in need of staff!\n\nTotal Staff: " .. #Staff .. "\nMaha: " .. #MahaStaff .. "\nMajora: " .. #MajStaff .. "\nCitizens: " .. #NonStaff .. "\nTotal Players: " .. #Players:GetPlayers() .. "\nRequested By: " .. tostring(Player.Name) .. "\n```"
+		}
+		local EncodedData = HttpService:JSONEncode(Data)
+		HttpService:PostAsync(WorldWebhook, EncodedData)
+		delay(300, function()
+			CoolDown = false
+		end)
+	elseif Type == "SelfDamage" then
+		local Damage, Type = ...
+		if not Type then
+			warn("Type nil: Game | SelfDamage")
+			return
+		end
+		if not Damage then
+			warn("Damage nil: Game | SelfDamage")
+			Player:Kick("")
+			return
+		end
+		local NewDamage = Type == "Ragdoll" and math.floor(Damage) or Damage
+		local Character = Player.Character
+		if not Character then
+			warn("Character nil: Game | SelfDamage | " .. NewDamage)
+			Player:Kick("")
+			return
+		end
+		local Humanoid = Character:WaitForChild("Humanoid")
+		if not Humanoid then
+			warn("Humanoid nil: Game | SelfDamage | " , NewDamage)
+			Player:Kick("")
+			return
+		end
+		Humanoid:TakeDamage(NewDamage)	
+	end
+end)
+
+function FindPlacableModelServer(Str)
+	if Str:lower():find("lantern") or Str:lower():find("sign") or Str:lower():find("lamp") then
+		return nil
+	end
+	for _, v in pairs(ServerStorage.Placables.Models:GetDescendants()) do
+		if v:IsA("Model") and v.Name:lower() == Str:lower() then
+			return v:Clone()
+		end
+	end
+	return nil
+end
+
+local status = false
+
+function GetStatus()
+	if status == true then
+		return "Opened"
+	elseif status == false then
+		return "Closed"
+	end
+end
+
+function GetApplication(plr)
+end
+
+ReplicatedStorage.Events.Placable.RemoteFunction.OnServerInvoke = function(Player, Type, ...)
+	if Type == "GetGhost" then
+		local Tool, CF, ArrowIndicatorPos = ...
+		if not ServerGameData:PlayerInRankClass(Player, "MahaWithMajora") then
+			Player:Kick()
+			return
+		end
+		if not Tool then
+			return
+		end
+		local Placable = ReplicatedStorage.Models.Placables[Tool.Name]:Clone()
+		Placable.Parent = Player.Character
+		Placable.Name = "PlacableGhost"
+		for _, v in pairs(Placable:GetDescendants()) do
+			if v:IsA("BasePart") or v:IsA("MeshPart") and v.Transparency ~= 1 then
+				v.CanCollide = false
+				v.BrickColor = BrickColor.new("Mint")
+				v.Material = Enum.Material.ForceField
+			end
+			if v:IsA("Seat") then
+				v:Destroy()
+			end
+			if v:IsA("Decal") then
+				v:Destroy()
+			end
+			if v:IsA("Texture") then
+				v:Destroy()
+			end
+		end
+		Placable:SetPrimaryPartCFrame(Placable.PrimaryPart.BaseOffset.CFrame) -- CF * Placable.PrimaryPart.BaseOffset.CFrame
+		ArrowIndicatorPos = Vector3.new(Placable.PrimaryPart.Position)
+	--	print("Arrow Pos: ", ArrowIndicatorPos)
+		if Placable:FindFirstChild("Weld") then
+			local a = Placable:FindFirstChild("Weld")
+			if a.Name == "SeatTag" then
+				a.Part0:Destroy()
+			end
+		end
+		return Placable
+	elseif Type == "FolderExists" then
+		local name = ...
+		local Folder = ServerStorage.Placables.Saved:FindFirstChild(name)
+		if Folder ~= nil then
+			return {text = Folder.Name, placables = #Folder:GetChildren(), descendants = #Folder:GetDescendants()}
+		end
+		return nil
+	elseif Type == "Take" then
+		if Player:FindFirstChild("PL-2") then
+			return
+		end
+		if not ServerGameData:PlayerInRankClass(Player, "MahaWithMajora") then
+			return
+		end
+		local NearestModel = ...
+		if CollectionService:HasTag(Player, "TakeBusy") then
+			EventManager:FireClient("Notification", Player, "Failed to take " ..NearestModel.Name.. "!")
+			return
+		end
+		local PL = Instance.new("NoCollisionConstraint")
+		PL.Parent = Player
+		PL.Name = "PL-2"
+		Debris:AddItem(PL, 1)
+		if NearestModel == nil then
+			return
+		end
+		for i, v in pairs( NearestModel:GetDescendants() ) do
+			if v:IsA("StringValue") and v.Value == "Spawned->Despawn" then
+				EventManager:FireClient("Notification", Player, "Failed to take " ..NearestModel.Name.. "!")
+				return
+			end
+		end
+		for i, v in pairs( NearestModel:GetDescendants() ) do
+			if v:IsA("BoolValue") and v.Name == "BasicPot" then
+				v:Destroy()
+			end
+		end
+		for i,v in pairs ( NearestModel:GetDescendants() ) do
+			if v:FindFirstChild("BasicPot") or v:FindFirstChild("Taking") and v:IsA("Model") then
+				EventManager:FireClient("Notification", Player, "Failed to take " ..NearestModel.Name.. "!")
+				return
+			end
+		end
+		Library:FastSpawn(function()
+			if NearestModel.Name == "Conching Shop" then
+				for _, v in pairs(NearestModel:GetDescendants()) do
+					local RootPart = v:FindFirstChild("HumanoidRootPart")
+					CollectionService:RemoveTag(RootPart, "NPCs")
+				end
+			end
+		end)
+		if NearestModel:FindFirstChild("SeatsTag") then
+			local s = NearestModel:FindFirstChild("SeatsTag")
+			if s.PrimaryPart == nil then
+				EventManager:FireClient("Notification", Player, "Failed to take " ..NearestModel.Name.. "!")
+				return
+			else
+				s.PrimaryPart:Destroy()				
+			end
+		end
+		local Owner = NearestModel and NearestModel.Value:split("|")[3]
+		if NearestModel and Owner == "Server" then
+			game:GetService("ReplicatedStorage").Events["Notification"]:FireClient(Player, NearestModel.Name .. " cannot be removed!")
+			return
+		end
+		if PlacableInfo[NearestModel] then
+			if NearestModel then
+				if NearestModel.PrimaryPart then
+					CollectionService:RemoveTag(NearestModel.PrimaryPart, "PlacablePrimaryParts")
+				end
+			end
+			if 0 < #PlacableInfo[NearestModel].Connections then
+				for i, v in pairs(PlacableInfo[NearestModel].Connections) do
+					v:Disconnect()
+					PlacableInfo[NearestModel].Connections[i] = nil
+				end
+			end
+			PlacableInfo[NearestModel] = nil
+		end
+		CollectionService:AddTag(Player, "TakeBusy")
+		local Result =
+			ToolManager:GiveToolWithThoughts {
+				From = Player,
+				To = Player,
+				ToolName = NearestModel.Name,
+				ForceGive = false,
+				RankClassAllow = "MahaWithMajora"
+			}
+		if Result ~= "Success" then
+			return
+		end
+		wait(0.1)
+		NearestModel:Destroy()
+		delay(0.6, function()
+			CollectionService:RemoveTag(Player, "TakeBusy")
+		end)
+	elseif Type == "InsertData" then
+		
+	elseif Type == "Place" then
+		local Tool, CF, Rotation = ...
+		if not Tool then
+			return
+		end
+		if not ServerGameData:PlayerInRankClass(Player, "MahaWithMajora") then
+			Player:Kick()
+			return
+		end
+		if Player:FindFirstChild("PL-1") then
+			return
+		end
+		local PL = Instance.new("NoCollisionConstraint")
+		PL.Parent = Player
+		PL.Name = "PL-1"
+		Debris:AddItem(PL, 1.5)
+		local Clone = FindPlacableModelServer(Tool.Name)
+		if not Clone then
+			Clone = ReplicatedStorage.Models.Placables[Tool.Name]:Clone()
+		end
+		wait(0.01)
+		if not Clone then
+			return
+		end
+		local Timex = 0
+		local SFolder = Instance.new("Folder")
+		SFolder.Name = math.random(1000, 100000)
+		SFolder.Parent = nil
+		local Thud = ReplicatedStorage.Sounds["Other FX"].Thud:Clone()
+		local Str = Instance.new("StringValue")
+		local CFVal = Instance.new("CFrameValue")
+		local SpanwedVal = Instance.new("StringValue")
+		SpanwedVal.Name = "Spawned"
+		SpanwedVal.Value = "Spawned->Despawn"
+		local DataFolder = Instance.new("Folder")
+		DataFolder.Name = "Datas"
+		local PlacedTime = Instance.new("StringValue", DataFolder)
+		PlacedTime.Value = 0
+		PlacedTime.Name = "Time"
+		local Week = Instance.new("StringValue", DataFolder)
+		Week.Value = LightingManager:GetTimeStampNoTime()
+		Week.Name = "Week"
+		local Role = Instance.new("StringValue", DataFolder)
+		Role.Value = Player:GetRoleInGroup(6313830)
+		Role.Name = "Role"
+		local connections = {}
+		PlacableInfo[Clone] = {
+			Connections = connections
+		}
+		local CName = "nil"
+		if Player.Name == "KylerDeAmore" then
+			CName = "KylerDeAmore"
+		elseif Player.Name == "Virinva" then
+			CName = "Valindra"
+		elseif Player.Name == "nnotrmdx" then
+			CName = "MasterOfBaitMstrBait"
+		elseif Player.Name == "StopTheNox" then
+			CName = "Subaru"
+		elseif Player.Name == "norviena" then
+			CName = "Eveylia"
+		elseif Player.Name == "Pairser" then
+			CName = "AnarkaIi"
+		else
+			CName = Player.Name
+		end
+		local Folder = Instance.new("Folder", nil)
+		Folder.Name = "TESTFOLER_" .. #workspace.Placables.Chunks:GetChildren() + 1
+		Str.Value = tostring(CF) .. "|" .. tostring(Rotation) .. "|" .. CName .. "|" .. "nil" -- tick()
+		Str.Name = Tool.Name
+		if Clone.Name ~= "Cannon" then
+			CollectionService:AddTag(Clone.PrimaryPart, "PlacablePrimaryParts")
+		end
+		if Clone.Name == "Custom Painting" then
+			CollectionService:AddTag(Clone.PrimaryPart, "PlacablePrimaryParts")
+		end
+		Str.Parent = workspace.Placables
+		Clone.Parent = Str
+		CFVal.Name = "CF"
+		CFVal.Value = CF
+		CFVal.Parent = Str
+		SpanwedVal.Parent = Clone.Parent
+		DataFolder.Parent = Clone.Parent
+		Clone:SetPrimaryPartCFrame(CF)
+		ReplicatedStorage.Events.Effects:FireAllClients(nil, "Dust", (CF - Vector3.new(0, 1.5, 0)), 1.25, 1.25)
+		Thud.Parent = Clone.PrimaryPart
+		Thud:Play()
+		Debris:AddItem(Thud, Thud.TimeLength + 2.5)
+		Player.Character.Humanoid:UnequipTools()
+		Tool:Destroy()
+		delay(0.3, function()
+			SpanwedVal.Value = ""
+		end)
+		if Clone:IsA("Model") and Clone.Name == "Trash Can" and Clone:FindFirstChild("StorageType") then
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone:FindFirstChild("Connection") then
+			local s = Clone:FindFirstChild("Connection")
+			local tag = Instance.new("Model", s)
+			tag.PrimaryPart = Clone:FindFirstChild("Connection")
+			tag.Name = "SeatsTag";
+			tag.Parent = Clone.Parent
+			s.Parent = game:GetService("Workspace").Map.Etc.PlacableSeats
+		end
+		local pPos= nil
+		if Clone.Name == "Peasant Outfit Rack" then
+			CollectionService:AddTag(Clone:FindFirstChild("Edit"), "PlacablePrimaryParts")
+		end
+		if Clone.Name == "Peasant Outfit Rack2" then
+			CollectionService:AddTag(Clone:FindFirstChild("Edit"), "PlacablePrimaryParts")
+		end
+		if Clone.Name == "Crate" then
+			for _, v in pairs(Clone:GetDescendants()) do
+				if v:IsA("BasePart") or v:IsA("MeshPart") then
+					local wc = Instance.new("WeldConstraint", Clone.Frame)
+					wc.Part0 = Clone.Box
+					wc.Part1 = v
+					wc.Name = " "
+					v.CanCollide = true
+					v.Anchored = false
+					local Force = Instance.new("BodyForce", v)
+					Force.Name = " "
+					Force.Force = Vector3.new(2, 1, -80)
+					local click = Instance.new("ClickDetector", v)
+					click.Name = " "
+					click.MaxActivationDistance = 8
+					local buas = false
+					click.MouseClick:Connect(function(t)
+						if require(ReplicatedStorage.Modules.PlayerManager).Action == "Carrying" then
+							return
+						end
+						if t:DistanceFromCharacter(v.Position) > 10 then
+							print("too far from crate")
+							return
+						end
+						if buas then
+							return
+						end
+						print("crate activated")
+						buas = true
+						local BodyPosition = Instance.new("BodyPosition", v)
+						BodyPosition.Name = " "
+						BodyPosition.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+						BodyPosition.Position = t.Character.Head.Position
+						local BodyVelocity = Instance.new("BodyVelocity", v)
+						BodyVelocity.Name = " "
+						BodyVelocity.Velocity = Vector3.new(math.random(1, 2), math.random(1, 3), math.random(1, 2))
+						BodyVelocity.MaxForce = Vector3.new(math.random(2000, 4000), math.random(2000, 4000), math.random(2000, 4000))
+						BodyVelocity.P = math.random(500, 1000)
+						delay(1, function()
+							BodyVelocity:Destroy()
+							buas = false
+							BodyPosition:Destroy()
+						end)
+					end)
+					delay(1, function()
+						Force:Destroy()
+					end)
+				end
+			end
+		end
+		if Clone.Name == "Conching Shop" then
+			for _, v in pairs(Clone:GetDescendants()) do
+				local RootPart = v:FindFirstChild("HumanoidRootPart")
+				CollectionService:AddTag(RootPart, "NPCs");
+			end
+		end
+		if Clone:FindFirstChild("Cook") then
+			local s = Clone:FindFirstChild("Cook")
+			s.Parent = Clone.Parent
+		end
+		if Clone:FindFirstChild("Holder") then
+			local s = Clone:FindFirstChild("Holder").Parent.Bowl
+			s.Parent = Clone.Parent
+		end
+		if Clone:FindFirstChild("Disc") then
+			CollectionService:AddTag(Clone:FindFirstChild("Disc"), "PlacablePrimaryParts")
+		end
+		for i, v in pairs(Clone:GetDescendants()) do
+			if v:IsA("BasePart") and v.Name:find("Barrier") then
+				v.Transparency = 1
+				if PlayerManager:PlayerInRankClass(Player, "MahaWithMajora") then
+					v.CanCollide = false
+				else
+					v.CanCollide = true
+				end
+			end
+		end
+		for i, v in pairs(Clone:GetDescendants()) do
+			if v:IsA("ClickDetector") and v.Name == "PhonoClick" then
+				CollectionService:AddTag(v:FindFirstChild("Disc"), "PhonoParts")
+			end
+		end
+		if Clone.Name == "Fire Work" then
+			local Click = Instance.new("ClickDetector", Clone.Firework1)
+			Click.Name = " "
+			Click.MouseClick:Connect(function(i)
+				for _, x in pairs(Clone:GetDescendants()) do
+					TweenService:Create(x, TweenInfo.new(1), {
+						Position = Vector3.new(0, 0, 0)
+					}):Play()
+				end
+			end)
+		end
+		if Clone.Name == "BookRemover" then
+			for _, v in pairs(Clone:GetChildren()) do
+				local click = Instance.new("ClickDetector", v)
+				click.MouseClick:Connect(function(plr)
+					local tool = nil
+					if plr.Backpack:FindFirstChild("Holy Tome") then
+						tool = plr.Backpack:FindFirstChild("Holy Tome")
+						EventManager:FireClient("Notification", plr, "Wow, what an interesting book!")
+						ToolManager:RemoveTool {Player = plr, Tool = tool}
+					end
+					if tool == nil then
+						EventManager:FireClient("Notification", plr, "I don't have a book!")
+					end
+				end)
+			end
+		end
+		if Clone.Name == "Books" then
+			Clone.PrimaryPart.Name = "Restock"
+			Clone.TakeBook.MaxActivationDistance = 12
+			local BooksValue = Instance.new("NumberValue", Clone)
+			BooksValue.Value = 6
+			BooksValue.Name = "Count"
+			print("booksgiver clone found")
+				Clone.TakeBook.MouseClick:Connect(function(i)
+				if i:DistanceFromCharacter(Clone.PrimaryPart.Position) > 12 then
+					return
+				end
+				if Clone.Count.Value == 0 then
+					EventManager:FireClient("Notification", i, "There are no books!")
+					return
+				end
+				if i.Backpack:FindFirstChild("Holy Tome") or i.Character:FindFirstChild("Holy Tome") then
+					EventManager:FireClient("Notification", i, "I need to return my Holy Tome first!")
+					return
+				end
+				if Clone.Count.Value == 1 or Clone.Count.Value == 2 or Clone.Count.Value == 3 or Clone.Count.Value == 4
+					or Clone.Count.Value == 5 or Clone.Count.Value == 6 then
+					ToolManager:GiveToolWithThoughts {To = i, ToolName = "Holy Tome"}
+					if Clone.Count.Value == 0 then
+						return
+					else
+						Clone.Count.Value = Clone.Count.Value - 1
+					end
+				end
+			end)
+		end
+		if Clone.Name == "East" then
+			game.ReplicatedStorage.Sounds.MaliceCharacterVoice.MaliceRevertScream4:Clone().Parent = Clone
+		end
+		local busy = false
+		if Clone.Name == "Donation Board" then
+			require(ServerStorage.ServerModules.Donations):SetUpBoard(Clone)
+		end
+		if Clone.Name:find("Phonograph") then
+			require(ServerStorage.ServerModules.PhonographManager):SetupPhonograph(Clone)
+			--[[
+			click.MouseClick:Connect(function(xx)
+				if not ServerGameData:PlayerInRankClass(xx, "MahaWithMajora") then
+					return
+				end
+				if busy then
+					return
+				end
+				busy = true
+				print("test print by phonograph")
+				game.ReplicatedStorage.Events.MusicPlayer:FireClient(xx, "OpenGui", Clone)
+				EventManager:FireClient("Notification", xx, "Phonograph is WIP and not all done.")
+				delay(3.6, function() busy = false end)
+			end)
+			--]]
+		end
+		if Clone.Name:find("Cannon") then
+			local Data = Clone:WaitForChild("Data")
+			CollectionService:AddTag(Clone.Base, "PlacablePrimaryParts")
+			Clone.CannonModel.Main:SetPrimaryPartCFrame(
+				Clone.CannonModel.MainOriginCF.CFrame * CFrame.Angles(0, math.rad(Data.RotateY.Value), 0)
+			)
+			Clone.CannonModel.Main.Cannon:SetPrimaryPartCFrame(
+				Clone.CannonModel.Main.CannonOriginCF.CFrame * CFrame.Angles(math.rad(Data.RotateX.Value), 0, 0)
+			)
+			Clone.CannonModel.Main.Cannon.Indic.SurfaceGui.TextLabel.Text = Data.Power.Value
+			table.insert(
+				connections,
+				Data.RotateY:GetPropertyChangedSignal("Value"):Connect(
+				function()
+					Clone.CannonModel.Main:SetPrimaryPartCFrame(
+						Clone.CannonModel.MainOriginCF.CFrame * CFrame.Angles(0, math.rad(Data.RotateY.Value), 0)
+					)
+				end
+				)
+			)
+			table.insert(
+				connections,
+				Data.RotateX:GetPropertyChangedSignal("Value"):Connect(
+				function()
+					Clone.CannonModel.Main.Cannon:SetPrimaryPartCFrame(
+						Clone.CannonModel.Main.CannonOriginCF.CFrame *
+							CFrame.Angles(math.rad(Data.RotateX.Value), 0, 0)
+					)
+				end
+				)
+			)
+			table.insert(
+				connections,
+				Data.Power:GetPropertyChangedSignal("Value"):Connect(
+				function()
+					Clone.CannonModel.Main.Cannon.Indic.SurfaceGui.TextLabel.Text = Data.Power.Value
+				end
+				)
+			)
+			local Directions = {"Up", "Down", "Left", "Right", "PUp", "PDown"}
+			for _, v in pairs(Directions) do
+				table.insert(
+					connections,
+					Clone.CannonModel:FindFirstChild(v, true).ClickDetector.MouseClick:Connect(
+					function()
+						if not PlayerManager:PlayerInRankClass(Player, "MahaWithMajora") then
+							return
+						end
+						if v == "Up" then
+							if Clone.Data.RotateX.Value >= 90 then
+								Clone.Data.RotateX.Value = 90
+							else
+								Clone.Data.RotateX.Value = Clone.Data.RotateX.Value + 1
+							end
+						elseif v == "Down" then
+							if Clone.Data.RotateX.Value <= 1 then
+								Clone.Data.RotateX.Value = 1
+							else
+								Clone.Data.RotateX.Value = Clone.Data.RotateX.Value - 1
+							end
+						elseif v == "Left" then
+							if Clone.Data.RotateY.Value <= -90 then
+								Clone.Data.RotateY.Value = -90
+							else
+								Clone.Data.RotateY.Value = Clone.Data.RotateY.Value - 5
+							end
+						elseif v == "PUp" then
+							if Clone.Data.Power.Value >= 500 then
+								Clone.Data.Power.Value = 500
+							else
+								Clone.Data.Power.Value = Clone.Data.Power.Value + 10
+							end
+						elseif v == "PDown" then
+							if Clone.Data.Power.Value <= 10 then
+								Clone.Data.Power.Value = 10
+							else
+								Clone.Data.Power.Value = Clone.Data.Power.Value - 10
+							end
+						elseif v == "Right" then
+							if Clone.Data.RotateY.Value >= 90 then
+								Clone.Data.RotateY.Value = 90
+							else
+								Clone.Data.RotateY.Value = Clone.Data.RotateY.Value + 5
+							end
+						end
+					end
+					)
+				)
+			end
+		end
+		for p46, p56 in pairs(game:GetService("Workspace").Placables:GetChildren()) do
+			if p56:IsA("Model") and p56.Name == "Bowl Rack" and p56.Parent.Name == "Bowl Rack" then
+				CollectionService:AddTag(Clone.Parent.Bowl.PrimaryPart, "Storages")
+			elseif p56:IsA("Model") and p56.Name == "Wooden Plate Rack" then
+				CollectionService:AddTag(Clone["Wooden Plate"].PrimaryPart, "Storages")
+			elseif p56:IsA("Model") and p56.Name == "Sign Stand" then
+				CollectionService:AddTag(Clone, "Base")
+			elseif p56:IsA("Model") and p56.Name == "Fancy Plate Rack" then
+				CollectionService:AddTag(Clone["Fancy Plate"].PrimaryPart, "Storages")
+			elseif p56:IsA("Model") and p56.Name == "Peasant" then
+				CollectionService:AddTag(Clone.Pants.PrimaryPart, "Storages")
+				CollectionService:AddTag(Clone.Shirt.PrimaryPart, "Storages")
+			elseif p56:IsA("Model") and p56.Name == "Wall Sign" then
+				CollectionService:AddTag(Clone, "Base")
+			elseif p56:IsA("Model") and p56.Name == "Grill" then
+				CollectionService:AddTag(Clone.Parent:FindFirstChild("Cook").DishPlatform, "CookPrimaryParts")
+			end
+		end
+		if Clone.Name:find("Base") then
+			CollectionService:AddTag(Clone, "Base")
+		end
+		if Clone.Name:find("Phonograph") then
+			CollectionService:AddTag(Clone.Parent:FindFirstChild("Disc"), "PlacablePrimaryParts")
+			CollectionService:AddTag(Clone.Parent:FindFirstChild("Disc"), "PhonographParts")
+		end
+		if Clone.Name:find("Peasant") then
+			CollectionService:AddTag(Clone.Pants.PrimaryPart, "Storages")
+			CollectionService:AddTag(Clone.Shirt.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Sign Stand") then
+			CollectionService:AddTag(Clone, "Base")
+		end
+		if Clone.Name:find("Wooden Plate Rack") then
+			CollectionService:AddTag(Clone["Wooden Plate"].PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Fancy Plate Rack") then
+			CollectionService:AddTag(Clone["Fancy Plate"].PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Cake") then
+			local Pieces = ServerStorage.Models.Placables["Cake"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Crab") then
+			local Pieces = ServerStorage.Models.Placables["Crab"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Jellyfish") then
+			local Pieces = ServerStorage.Models.Placables["Jellyfish"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Pufferfish") then
+			local Pieces = ServerStorage.Models.Placables["Pufferfish"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Flamingo") then
+			local Pieces = ServerStorage.Models.Placables["Flamingo"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Roses") then
+			local Pieces = ServerStorage.Models.Placables["Roses"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, 1.5, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		for _, v in pairs(ServerStorage.Tools.Consumables.Ingredients:GetChildren()) do
+			if Clone.Name:find(v.Name) then
+				Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+				Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+				Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+				CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+			end
+		end
+		if Clone.Name:find("Urchin") then
+			local Pieces = ServerStorage.Models.Placables["Urchin"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Tilapia") then
+			local Pieces = ServerStorage.Models.Placables["Tilapia"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Squid") then
+			local Pieces = ServerStorage.Models.Placables["Squid"].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if Clone.Name:find("Soup") and Clone.Name ~= "Big Soup" then
+			local Pieces = ServerStorage.Models.Placables[Clone.Name].Pieces:Clone()
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			Pieces.Parent = Clone
+			Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, 0.26, 0))
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		if  Clone.Name:find("Raw ") or Clone.Name:find("Ornate ") or Clone.Name:find("Holy Stick") or Clone.Name:find("Honored Stick") then
+			Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+			Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+			Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+			CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+		end
+		for i, v in pairs(game:GetService("Workspace").Placables:GetDescendants()) do
+			if Clone.Name == "Bowl Rack" and v:IsA("Model") and v.Name == "Bowl Rack" and v.Parent.Name == "Bowl Rack" then
+				CollectionService:AddTag(v.Parent.Bowl.PrimaryPart, "Storages")
+			end
+		end
+		if Clone.Name:find("Grill") then
+			CollectionService:AddTag(Clone.Parent:FindFirstChild("Cook").DishPlatform, "CookPrimaryParts")
+		end
+		print(DataFolder.Parent)
+		while true do
+			wait(60)
+			Timex = Timex + 1
+			local seconds = Timex
+			local minutes = math.floor( seconds / 60)
+			local hours = math.floor( seconds / 60 / 60)
+			local seconds = seconds - (minutes * 60)
+			local minutes = minutes - (hours * 60)
+			PlacedTime.Value = tostring(hours) .. "h " .. tostring(minutes) .. "m " .. tostring(seconds) .. "s"
+			pPos = Player.Character.Head.Position
+		end
+		return true
+	end
+end
+
+ReplicatedStorage.Events.Seas.RemoteFunction.OnServerInvoke = function(Player, Type, ...)
+	if Type == "GetToolsData" then
+		return DevManager:GetToolsData(Player)
+	end
+end
+
+game:GetService("ReplicatedStorage").Events.Energy.OnServerEvent:Connect(
+	function(Player, Code, Type, ...)
+		if Type == "CustomSeatWeld" then
+			local Action = ...
+			if Action == "ZabutonSit" then
+				local Character = Player.Character
+				local Humanoid = Character.Humanoid
+				local SeatPart = Humanoid.SeatPart
+				local SeatWeld = SeatPart:WaitForChild("SeatWeld", 1)
+				SeatWeld.C1 =
+					CFrame.new(0, -Character.HumanoidRootPart.Size.y / 2 - Humanoid.HipHeight, 0) *
+					CFrame.Angles(SeatWeld.C1:toEulerAnglesXYZ())
+			end
+		end
+	end
+)
+
+local List = {
+	[1] = {
+		Id = 1, 
+		PlacableCount = 0, 
+		Name = "Starter1", 
+		Publish = true
+	}
+}
+
+function ApplyCustom(Player, Clone, IsNoEvent)
+	
+	local connections = {}
+
+if Clone.Name == "Peasant Outfit Rack" then
+	CollectionService:AddTag(Clone:FindFirstChild("Edit"), "PlacablePrimaryParts")
+end
+if Clone.Name == "Peasant Outfit Rack2" then
+	CollectionService:AddTag(Clone:FindFirstChild("Edit"), "PlacablePrimaryParts")
+end
+if Clone.Name == "Crate" then
+	for _, v in pairs(Clone:GetDescendants()) do
+		if v:IsA("BasePart") or v:IsA("MeshPart") then
+			local wc = Instance.new("WeldConstraint", Clone.Frame)
+			wc.Part0 = Clone.Box
+			wc.Part1 = v
+			wc.Name = " "
+			v.CanCollide = true
+			v.Anchored = false
+			local Force = Instance.new("BodyForce", v)
+			Force.Name = " "
+			Force.Force = Vector3.new(2, 1, -80)
+			local click = Instance.new("ClickDetector", v)
+			click.Name = " "
+			click.MaxActivationDistance = 8
+			local buas = false
+			click.MouseClick:Connect(function(t)
+				if require(ReplicatedStorage.Modules.PlayerManager).Action == "Carrying" then
+					return
+				end
+				if t:DistanceFromCharacter(v.Position) > 10 then
+					print("too far from crate")
+					return
+				end
+				if buas then
+					return
+				end
+				print("crate activated")
+				buas = true
+				local BodyPosition = Instance.new("BodyPosition", v)
+				BodyPosition.Name = " "
+				BodyPosition.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+				BodyPosition.Position = t.Character.Head.Position
+				local BodyVelocity = Instance.new("BodyVelocity", v)
+				BodyVelocity.Name = " "
+				BodyVelocity.Velocity = Vector3.new(math.random(1, 2), math.random(1, 3), math.random(1, 2))
+				BodyVelocity.MaxForce = Vector3.new(math.random(2000, 4000), math.random(2000, 4000), math.random(2000, 4000))
+				BodyVelocity.P = math.random(500, 1000)
+				delay(1, function()
+					BodyVelocity:Destroy()
+					buas = false
+					BodyPosition:Destroy()
+				end)
+			end)
+			delay(1, function()
+				Force:Destroy()
+			end)
+		end
+	end
+end
+if Clone.Name == "Conching Shop" then
+	for _, v in pairs(Clone:GetDescendants()) do
+		local RootPart = v:FindFirstChild("HumanoidRootPart")
+		CollectionService:AddTag(RootPart, "NPCs");
+	end
+end
+if Clone:FindFirstChild("Cook") then
+	local s = Clone:FindFirstChild("Cook")
+	s.Parent = Clone.Parent
+end
+if Clone:FindFirstChild("Holder") then
+	local s = Clone:FindFirstChild("Holder").Parent.Bowl
+	s.Parent = Clone.Parent
+end
+if Clone.Name:find("Cannon") then
+	local Data = Clone:WaitForChild("Data")
+	CollectionService:AddTag(Clone.Base, "PlacablePrimaryParts")
+	Clone.CannonModel.Main:SetPrimaryPartCFrame(
+		Clone.CannonModel.MainOriginCF.CFrame * CFrame.Angles(0, math.rad(Data.RotateY.Value), 0)
+	)
+	Clone.CannonModel.Main.Cannon:SetPrimaryPartCFrame(
+		Clone.CannonModel.Main.CannonOriginCF.CFrame * CFrame.Angles(math.rad(Data.RotateX.Value), 0, 0)
+	)
+	Clone.CannonModel.Main.Cannon.Indic.SurfaceGui.TextLabel.Text = Data.Power.Value
+	table.insert(
+		connections,
+		Data.RotateY:GetPropertyChangedSignal("Value"):Connect(
+		function()
+			Clone.CannonModel.Main:SetPrimaryPartCFrame(
+				Clone.CannonModel.MainOriginCF.CFrame * CFrame.Angles(0, math.rad(Data.RotateY.Value), 0)
+			)
+		end
+		)
+	)
+	table.insert(
+		connections,
+		Data.RotateX:GetPropertyChangedSignal("Value"):Connect(
+		function()
+			Clone.CannonModel.Main.Cannon:SetPrimaryPartCFrame(
+				Clone.CannonModel.Main.CannonOriginCF.CFrame *
+					CFrame.Angles(math.rad(Data.RotateX.Value), 0, 0)
+			)
+		end
+		)
+	)
+	table.insert(
+		connections,
+		Data.Power:GetPropertyChangedSignal("Value"):Connect(
+		function()
+			Clone.CannonModel.Main.Cannon.Indic.SurfaceGui.TextLabel.Text = Data.Power.Value
+		end
+		)
+	)
+	local Directions = {"Up", "Down", "Left", "Right", "PUp", "PDown"}
+	for _, v in pairs(Directions) do
+		if IsNoEvent == false and PlayerManager:PlayerInRankClass(Player, "MahaWithMajora") == false then
+			return
+		end
+		table.insert(
+			connections,
+			Clone.CannonModel:FindFirstChild(v, true).ClickDetector.MouseClick:Connect(
+			function()
+				if not PlayerManager:PlayerInRankClass(Player, "MahaWithMajora") then
+					return
+				end
+				if v == "Up" then
+					if Clone.Data.RotateX.Value >= 90 then
+						Clone.Data.RotateX.Value = 90
+					else
+						Clone.Data.RotateX.Value = Clone.Data.RotateX.Value + 1
+					end
+				elseif v == "Down" then
+					if Clone.Data.RotateX.Value <= 1 then
+						Clone.Data.RotateX.Value = 1
+					else
+						Clone.Data.RotateX.Value = Clone.Data.RotateX.Value - 1
+					end
+				elseif v == "Left" then
+					if Clone.Data.RotateY.Value <= -90 then
+						Clone.Data.RotateY.Value = -90
+					else
+						Clone.Data.RotateY.Value = Clone.Data.RotateY.Value - 5
+					end
+				elseif v == "PUp" then
+					if Clone.Data.Power.Value >= 500 then
+						Clone.Data.Power.Value = 500
+					else
+						Clone.Data.Power.Value = Clone.Data.Power.Value + 10
+					end
+				elseif v == "PDown" then
+					if Clone.Data.Power.Value <= 10 then
+						Clone.Data.Power.Value = 10
+					else
+						Clone.Data.Power.Value = Clone.Data.Power.Value - 10
+					end
+				elseif v == "Right" then
+					if Clone.Data.RotateY.Value >= 90 then
+						Clone.Data.RotateY.Value = 90
+					else
+						Clone.Data.RotateY.Value = Clone.Data.RotateY.Value + 5
+					end
+				end
+			end
+			)
+		)
+	end
+end
+for p46, p56 in pairs(game:GetService("Workspace").Placables:GetChildren()) do
+	if p56:IsA("Model") and p56.Name == "Bowl Rack" and p56.Parent.Name == "Bowl Rack" then
+		CollectionService:AddTag(Clone.Parent.Bowl.PrimaryPart, "Storages")
+	elseif p56:IsA("Model") and p56.Name == "Wooden Plate Rack" then
+		CollectionService:AddTag(Clone["Wooden Plate"].PrimaryPart, "Storages")
+	elseif p56:IsA("Model") and p56.Name == "Sign Stand" then
+		CollectionService:AddTag(Clone, "Base")
+	elseif p56:IsA("Model") and p56.Name == "Fancy Plate Rack" then
+		CollectionService:AddTag(Clone["Fancy Plate"].PrimaryPart, "Storages")
+	elseif p56:IsA("Model") and p56.Name == "Peasant" then
+		CollectionService:AddTag(Clone.Pants.PrimaryPart, "Storages")
+		CollectionService:AddTag(Clone.Shirt.PrimaryPart, "Storages")
+	elseif p56:IsA("Model") and p56.Name == "Wall Sign" then
+		CollectionService:AddTag(Clone, "Base")
+	elseif p56:IsA("Model") and p56.Name == "Grill" then
+		CollectionService:AddTag(Clone.Parent:FindFirstChild("Cook").DishPlatform, "CookPrimaryParts")
+	end
+end
+if Clone:IsA("Model") and Clone.Name == "Trash Can" and Clone:FindFirstChild("StorageType") then
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Base") then
+	CollectionService:AddTag(Clone, "Base")
+end
+if Clone.Name:find("Phonograph") then
+	CollectionService:AddTag(Clone.Parent:FindFirstChild("Disc"), "PlacablePrimaryParts")
+	CollectionService:AddTag(Clone.Parent:FindFirstChild("Disc"), "PhonographParts")
+end
+if Clone.Name:find("Peasant") then
+	CollectionService:AddTag(Clone.Pants.PrimaryPart, "Storages")
+	CollectionService:AddTag(Clone.Shirt.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Sign Stand") then
+	CollectionService:AddTag(Clone, "Base")
+end
+if Clone.Name:find("Wooden Plate Rack") then
+	CollectionService:AddTag(Clone["Wooden Plate"].PrimaryPart, "Storages")
+end
+if Clone.Name:find("Fancy Plate Rack") then
+	CollectionService:AddTag(Clone["Fancy Plate"].PrimaryPart, "Storages")
+end
+if Clone.Name:find("Cake") then
+	local Pieces = ServerStorage.Models.Placables["Cake"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Crab") then
+	local Pieces = ServerStorage.Models.Placables["Crab"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Jellyfish") then
+	local Pieces = ServerStorage.Models.Placables["Jellyfish"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Pufferfish") then
+	local Pieces = ServerStorage.Models.Placables["Pufferfish"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Flamingo") then
+	local Pieces = ServerStorage.Models.Placables["Flamingo"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Roses") then
+	local Pieces = ServerStorage.Models.Placables["Roses"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, 1.5, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+for _, v in pairs(ServerStorage.Tools.Consumables.Ingredients:GetChildren()) do
+	if Clone.Name:find(v.Name) then
+		Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+		Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+		Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+		CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+	end
+end
+if Clone.Name:find("Urchin") then
+	local Pieces = ServerStorage.Models.Placables["Urchin"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Tilapia") then
+	local Pieces = ServerStorage.Models.Placables["Tilapia"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Squid") then
+	local Pieces = ServerStorage.Models.Placables["Squid"].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, -0.05, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if Clone.Name:find("Soup") and Clone.Name ~= "Big Soup" then
+	local Pieces = ServerStorage.Models.Placables[Clone.Name].Pieces:Clone()
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	Pieces.Parent = Clone
+	Pieces:SetPrimaryPartCFrame(Clone.Base.CFrame * CFrame.new(0, 0.26, 0))
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+if  Clone.Name:find("Raw ") or Clone.Name:find("Ornate ") or Clone.Name:find("Holy Stick") or Clone.Name:find("Honored Stick") then
+	Library:NewInstance {"StringValue", Clone, Name = "StorageSetting", Value = "Take"}
+	Library:NewInstance {"StringValue", Clone, Name = "StorageType", Value = "SingleToolStorage-Take"}
+	Library:NewInstance {"NumberValue", Clone, Name = "SingleTake", Value = 1}
+	CollectionService:AddTag(Clone.PrimaryPart, "Storages")
+end
+for i, v in pairs(game:GetService("Workspace").Placables:GetDescendants()) do
+	if Clone.Name == "Bowl Rack" and v:IsA("Model") and v.Name == "Bowl Rack" and v.Parent.Name == "Bowl Rack" then
+		CollectionService:AddTag(v.Parent.Bowl.PrimaryPart, "Storages")
+	end
+end
+if Clone.Name:find("Grill") then
+	CollectionService:AddTag(Clone.Parent:FindFirstChild("Cook").DishPlatform, "CookPrimaryParts")
+end
+end
+
+ReplicatedStorage.Events.Game.RemoteFunction.OnServerInvoke = function(Player, Type, ...)
+	if Type == "Flask_1989" then
+		local Tool = ...
+		local x = false
+		spawn(
+			function()
+				if x then
+					return
+				end
+				local plr, tool = Player, Tool
+				-- Open Cork
+				x = true
+				delay(2.5, function()
+					ToolManager:RemoveTool {Player = plr, Tool = tool}
+					task.wait(1)
+					x = false
+				end)
+				return
+			end
+		)
+	elseif Type == "ReloadPlacable" then
+
+		-- Rank Check
+		if not PlayerManager:PlayerInRankClass(Player, "Admin") then
+			return
+		end
+
+		--
+	--[[]]
+	for _, v in pairs(game.Players:GetPlayers()) do
+		game.ReplicatedStorage.Events.Notification:FireClient(
+			v, 
+			"Reloading " .. #game.Workspace.Placables:GetChildren() .. " placables.."
+		)
+	end
+	for _, v in pairs(game.Workspace.Map.Etc.PlacableSeats:GetDescendants()) do
+		v:Destroy()
+	end
+	for _, vv in pairs(game.Workspace.Placables:GetDescendants()) do
+		if vv:IsA("Part") or vv:IsA("MeshPart") then
+			vv.Transparency = 1
+			vv.CanCollide = false
+		elseif vv:IsA("Decal") or vv:IsA("Texture") or vv:IsA("Sound") or vv:IsA("Attachment") or vv:IsA("ParticleEmitter") 
+			or vv:IsA("SpotLight") or vv:IsA("PointLight") or vv:IsA("SurfaceLight") or vv:IsA("UnionOperation") and not vv.Name == "BaseOffset" then
+			vv:Destroy()
+		end
+	end
+	for _, v in pairs(game.Workspace.Placables:GetDescendants()) do
+		if v:IsDescendantOf(workspace) then
+			if v:IsA("Model") and ServerStorage.Placables.Models:FindFirstChild(v.Name) then
+				local Model = v
+				Model.PrimaryPart = Model:FindFirstChildWhichIsA("Part")
+				if v.PrimaryPart == nil then
+					warn("PRIME IS NIL! ", v.Name,   "Split ", v.Parent.Name, " Split ", v.Parent.Parent.Name)
+					Model:Destroy()
+				end
+				local Clone = ServerStorage.Placables.Models[v.Name]:Clone()
+				task.wait(0.000000000001)
+				local Owner = v and v.PrimaryPart and v.Parent and Model and Model.Parent and Model.Parent.Value:split("|")[3] or nil
+				local data = 
+					tostring(v.PrimaryPart.CFrame) .. "|" .. tostring(v.PrimaryPart.Orientation) .. "|" .. Owner .. "|" .. tick()
+				local DataString = Library:NewInstance {"StringValue", game.Workspace.Placables, Name = v.Name, Value = data}
+				Clone.Parent = DataString
+				Library:NewInstance {"CFrameValue", DataString, Name = "CF", Value = v.PrimaryPart.CFrame}
+				Library:NewInstance {"StringValue", DataString, Name = "Spawned", Value = ""}
+				Clone:SetPrimaryPartCFrame(v.PrimaryPart.CFrame)
+				EventManager:FireAllClients("Effects", nil, "Dust", (v.PrimaryPart.CFrame - Vector3.new(0, 1.5, 0)), 1.25, 1.25)
+				require(ServerStorage.ServerModules.SoundCoreAPI):PlayServer {Name = "Thud", Parent = Clone.PrimaryPart}
+				if Clone.Name:find("Phonograph") and Clone:IsA("Model") then
+					require(ServerStorage.ServerModules.PhonographManager):SetupPhonograph(Clone)
+				end
+				Model.Parent:Destroy()
+				if Clone:FindFirstChild("Connection") then
+					local s = Clone:FindFirstChild("Connection")
+					local tag = Instance.new("Model", s)
+					tag.PrimaryPart = Clone:FindFirstChild("Connection")
+					tag.Name = "SeatsTag"
+					tag.Parent = Clone.Parent
+					s.Parent = game:GetService("Workspace").Map.Etc.PlacableSeats
+				end
+				ApplyCustom(Player, Clone, false)
+			end
+		end
+	end
+	--]]
+
+	elseif Type == "ImportPlacableList" then
+
+		
+		
+	elseif Type == "GetList" then
+		local Id = ...
+		local FileName = nil 
+		if Id == 1 then
+			FileName = "Starter1"
+		elseif Id == 2 then
+			FileName = "Starter2"
+		end
+		return 0
+	elseif Type == "ClearAll" then
+		return workspace.Placables:ClearAllChildren()
+	elseif Type == "ImportPlacable" then
+		local PlacableName = ...
+		return "Success"
+	elseif Type == "PlacableList" then
+		return List
+	elseif Type == "EditorGui" then
+		local Tool, plr, Selected, Id = ...
+		local Texture = nil
+		Texture = Selected
+		if Texture == nil then
+			return "??"
+		end
+		if Tool == nil then
+			return "??"
+		end
+		if Id == 1 then
+			if Tool.Name == ToolList[1] then
+				if Tool.Data.Used.Value == true then
+					-- return "No"
+				end
+				Tool.Data.Used.Value = true
+				local Trail = Tool.Pole.Trail
+				Trail.Texture = "rbxassetid://" .. Texture
+				return "Success"
+			end
+		elseif Id == 2 then
+			if Tool.Name == ToolList[1] then
+				if Tool.Data.Used.Value == true then
+					-- return "No"
+				end
+				Tool.Data.Used.Value = true
+				local Trail = Tool.Pole.Trail
+				Trail.Texture = "rbxassetid://6898512619"
+				return "Success"
+			end
+		end
+	elseif Type == "OpenLightBox" then
+		local Tool = ...
+		spawn(
+			function()
+				local plr, tool = Player, Tool
+				local LidPart = Tool.Box.Lid.Lid
+				local Lights = {"Candle2", "Candle3", "Candle4", "Candle5"}
+				-- Open Lid
+				local Velocity =
+					Library:NewInstance {
+						"BodyAngularVelocity",
+						LidPart,
+						AngularVelocity = Vector3.new(math.random(10, 20), math.random(10, 20), math.random(10, 20)),
+						MaxTorque = Vector3.new(9e9, 9e9, 9e9),
+						P = 20000
+					}
+				Tool.Box.Base.Lid:Destroy()
+				Tool.Box.Lid.Lid.Velocity =
+					LidPart.Velocity + Vector3.new(math.random(10, 20), math.random(40, 80), math.random(10, 20))
+				Debris:AddItem(Velocity, 0.04)
+				ReplicatedStorage.Events.Effects:FireAllClients(nil, "LightCrateOpen", Player, Tool, Tool.Box)
+				wait(3)
+				-- Remove Ornate Box And Give Player Forbidden Fruit
+				ToolManager:RemoveTool {Player = plr, Tool = tool}
+				local Result = ToolManager:GiveToolWithThoughts {To = plr, ToolName = Lights[math.random(1, #Lights)]}
+				-- Spawn Fake Ornate Box
+				local OrnateBox = ReplicatedStorage.Models.Placables["Light Crate"]:Clone()
+				for _, v in pairs(OrnateBox:GetChildren()) do
+					if v:IsA("BasePart") and v.Name ~= "Base" then
+						local WC = Instance.new("WeldConstraint")
+						WC.Part0 = v
+						WC.Part1 = OrnateBox.PrimaryPart
+						WC.Name = "WC"
+						WC.Parent = v
+						v.Anchored = false
+						v.CanCollide = false
+					end
+				end
+				OrnateBox.Parent = workspace:WaitForChild("Etc", 5)
+				OrnateBox.PrimaryPart.CanCollide = true
+				OrnateBox.PrimaryPart.Anchored = false
+				OrnateBox:SetPrimaryPartCFrame(Player.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -3))
+				OrnateBox.Lid:Destroy()
+				Debris:AddItem(OrnateBox, 3)
+				return Result == "Success"
+			end
+		)
+		elseif Type == "OpenOrnateBox" then
+			local Tool = ...
+			spawn(
+				function()
+					local plr, tool = Player, Tool
+					local LidPart = Tool.Box.Lid.Lid
+					local ForbiddenFruits = {"Forbidden Durian", "Forbidden Patola", "Forbidden Charot"}
+					-- Open Lid
+					local Velocity = Library:NewInstance {"BodyAngularVelocity", LidPart, AngularVelocity = Vector3.new(math.random(50, 80), math.random(60, 80), math.random(30, 90)), MaxTorque = Vector3.new(9e9, 9e9, 9e9), P = 20000}
+					Tool.Box.Base.Lid:Destroy()
+					Tool.Box.Lid.Lid.Velocity = LidPart.Velocity + Vector3.new(math.random(50, 80), math.random(60, 80), math.random(30, 90))
+					Debris:AddItem(Velocity, 0.08)
+					ReplicatedStorage.Events.Effects:FireAllClients(nil, "OrnateBoxOpen", Player, Tool, Tool.Box)
+					wait(3)
+					-- Remove Ornate Box And Give Player Forbidden Fruit
+					ToolManager:RemoveTool {Player = plr, Tool = tool}
+					local Result = ToolManager:GiveToolWithThoughts {To = plr, ToolName = ForbiddenFruits[math.random(1, #ForbiddenFruits)]}
+					-- Spawn Fake Ornate Box
+					local OrnateBox = ReplicatedStorage.Models.Placables["Forbidden Box"]:Clone()
+					for _, v in pairs(OrnateBox:GetChildren()) do
+						if v:IsA("BasePart") and v.Name ~= "Base" then
+							local WC = Instance.new("WeldConstraint")
+							WC.Part0 = v
+							WC.Part1 = OrnateBox:WaitForChild("Base")
+							WC.Name = "WC"
+							WC.Parent = v
+							v.Anchored = false
+							v.CanCollide = false
+						end
+					end
+					OrnateBox.Parent = workspace:WaitForChild("Etc", 5)
+					OrnateBox.PrimaryPart.CanCollide = true
+					OrnateBox.PrimaryPart.Anchored = false
+					OrnateBox:SetPrimaryPartCFrame(Player.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -3))
+					OrnateBox.Lid:Destroy()
+					OrnateBox.Rose:Destroy()
+					Debris:AddItem(OrnateBox, 3)
+					return Result == "Success"
+				end
+			)
+	elseif Type == "GetPlayerSettings" then
+		local Settings = SettingsDataStore:GetAsync(Player.UserId)
+		if Settings == nil then
+			warn("No Settings were found for", Player.UserId)
+			return {} -- Empty Settings, client checks so no need for nil
+		end
+		return Settings
+	end
+end
+
+spawn(
+	function()
+		ServerGameData:CreateCollisionGroup("6DE5D889-FE25-4FF4-8C56-6E3B83932C5D")
+	end
+)
+
+
+CollectionService:AddTag(game.Workspace.Map.Etc["Campfire-Cooking"].SAMGTable2.Seats.Seat1.CookPlatform, "CookPrimaryParts")
+
+Players.PlayerRemoving:Connect(
+	function(Player)
+		if Library:IsInTable(_G.Malices, Player.Name) then
+			_G.Malices[Player.Name] = nil
+		end
+		if ServerGameData:PlayerInRankClass(Player, "MahaWithMajora") and Library:IsInTable(Staff, Player.Name) then
+			for i = 1, #Staff do
+				if Staff[i] == Player.Name then
+					table.remove(Staff, i)
+				end
+			end
+		end
+		if ServerGameData:PlayerInRankClass(Player, "NonStaff") and Library:IsInTable(NonStaff, Player.Name) then
+			for i = 1, #NonStaff do
+				if NonStaff[i] == Player.Name then
+					table.remove(NonStaff, i)
+				end
+			end
+		end
+		if ServerGameData:PlayerInRankClass(Player, "Maha") and Library:IsInTable(MahaStaff, Player.Name) then
+			for i = 1, #MahaStaff do
+				if MahaStaff[i] == Player.Name then
+					table.remove(MahaStaff, i)
+				end
+			end
+		end
+		if ServerGameData:PlayerInRankClass(Player, "Majora") and Library:IsInTable(MajStaff, Player.Name) then
+			for i = 1, #MajStaff do
+				if MajStaff[i] == Player.Name then
+					table.remove(MajStaff, i)
+				end
+			end
+		end
+	end
+)
+
+RunService.Stepped:Connect(
+	function()
+		for _, Plr in pairs(Players:GetPlayers()) do
+			if Plr:FindFirstChild("Stats") then
+				local Stats = Plr:WaitForChild("Stats", 60)
+				if Stats:FindFirstChild("Insanity") then
+					local Insanity = Stats:WaitForChild("Insanity", 60)
+					if Insanity.Value >= 6 then
+						if not Library:IsInTable(_G.Malices, Plr.Name) then
+							_G.Malices[Plr.Name] = Plr.Name
+						end
+					else
+						if Library:IsInTable(_G.Malices, Plr.Name) then
+							for i = 1, #_G.Malices do
+								if _G.Malices[i] == Plr.Name then
+									table.remove(_G.Malices, i)
+								end
+							end
+						end
+					end
+				end
+				if Stats:FindFirstChild("Rank") then
+					local Rank = Stats:WaitForChild("Rank", 60)
+					if ServerGameData:PlayerInRankClass(Plr, "MahaWithMajora") and not Library:IsInTable(Staff, Plr.Name) then
+						table.insert(Staff, Plr.Name)
+					end
+					if ServerGameData:PlayerInRankClass(Plr, "NonStaff") and not Library:IsInTable(NonStaff, Plr.Name) then
+						table.insert(NonStaff, Plr.Name)
+					end
+					if ServerGameData:PlayerInRankClass(Plr, "Maha") and not Library:IsInTable(MahaStaff, Plr.Name) then
+						table.insert(MahaStaff, Plr.Name)
+					end
+					if ServerGameData:PlayerInRankClass(Plr, "Majora") and not Library:IsInTable(MajStaff, Plr.Name) then
+						table.insert(MajStaff, Plr.Name)
+					end
+				end
+			end
+		end
+		--if tick() > LightCycle then
+		--	LightCycle = tick()
+			LightingManager:UpdateLights("5AC28199-9C42-483C-923E-9A41CCC555AB")
+		--end
+		--if tick() > MaliceCycle then
+		--	MaliceCycle = tick() + 10
+			InsanityManager:MaliceCycle("7912C539-6637-4E17-BBBB-911BCD303140")
+		--end
+	end
+)
+
+for _, v in pairs(game:GetService("Workspace").Map:GetDescendants()) do
+	if v:IsA("Model") and v.Name:find("Storage") then
+		CollectionService:AddTag(v.PrimaryPart, "ToolStorage")
+	end
+end
+
+for _, v in pairs(game:GetService("Workspace").Map.Village.StorageHouse.Givers:GetChildren()) do
+	if v:IsA("Model") then
+		CollectionService:AddTag(v.PrimaryPart, "Storages")
+	end
+end
+
+for _, v in pairs(game:GetService("Workspace").Map.Castle.Givers:GetChildren()) do
+	if v:IsA("Model") then
+		CollectionService:AddTag(v.PrimaryPart, "Storages")
+	end
+end
+
+for _, v in pairs(game:GetService("Workspace").Map.Farm.SeedStorage:GetChildren()) do
+	if v:IsA("Model") then
+		CollectionService:AddTag(v.PrimaryPart, "Storages")
+	end
+end
+
+for _, v in pairs(game:GetService("Workspace").Map.Farm.Givers:GetChildren()) do
+	if v:IsA("Model") then
+		CollectionService:AddTag(v.PrimaryPart, "Storages")
+	end
+end
+
+for _, v in pairs(game:GetService("Workspace").Map:GetDescendants()) do
+	if v:IsA("Model") and v.Name == "Trash" and v:FindFirstChild("StorageType") then
+		CollectionService:AddTag(v.PrimaryPart, "Storages")
+	end
+end
+
+for _, v in pairs(game:GetService("Workspace").Map.AirBalloons:GetChildren()) do
+	if v:IsA("Model") and v.Name:find("Platform") and not v.Name:find("EndPlatform") then
+		CollectionService:AddTag(v.Dock, "TravelParts")
+	end
+end
+
+for _, v in pairs(game:GetService("Workspace").Map.Village.Restaurant.Givers:GetChildren()) do
+	if v:IsA("Model") then
+		CollectionService:AddTag(v.PrimaryPart, "Storages")
+	end
+end
+
+Players.PlayerAdded:Connect(function(Player)
+	require(ServerStorage.ServerModules.PlayerManager):PlayerAdded(Player)
+end)
+
+Players.PlayerRemoving:Connect(function(Player)
+	require(ServerStorage.ServerModules.PlayerManager):PlayerRemoved(Player)
+end)
+
+spawn(
+	function()
+		while true do
+			wait(1)
+			UpTime.Value = UpTime.Value + 1
+		end
+	end
+)
+
+for _, v in pairs(game:GetService("Workspace").Placables.Automatic:GetChildren()) do
+	PlacableManager:PlacePlacableNoEvent(
+		v:FindFirstChild("Owner") and v.Owner.Value or "Server",
+		v.Name,
+		v.CFrame,
+		v.Orientation
+	)
+end
+
+game.Workspace.Placables.DescendantRemoving:Connect(function(v)
+	if v.Name == "Conching Shop" and v:IsA("Model") then
+		for _, v in pairs(v:GetDescendants()) do
+			local RootPart = v:FindFirstChild("HumanoidRootPart")
+			CollectionService:RemoveTag(RootPart, "NPCs")
+		end
+	end
+end)
+
+wait(1)
+
+game:GetService("Workspace").Placables.Automatic:Destroy()
